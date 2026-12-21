@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ガラスのおにぎり探検隊 〜1ズレ即死の境界値ダンジョン〜</title>
+    <link rel="stylesheet" href="./lego-base.css">
+    <link rel="stylesheet" href="./lego-pixel-world.css">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <header class="go-hud">
+        <div class="go-stat"><span>HP</span><strong id="go-hp">1 / 1</strong></div>
+        <div class="go-stat"><span>MISS</span><strong id="go-miss">0</strong></div>
+        <div class="go-stat"><span>CLEAR</span><strong id="go-cleared">0 / 3</strong></div>
+        <div class="go-tools">
+            <button type="button" class="go-btn" onclick="toraModal.open()">📘 虎の巻</button>
+            <button type="button" id="btn-audio" class="go-btn" onclick="toggleAudio()">🔇 OFF</button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <section id="screen-title" class="screen active">
+            <div class="go-box">
+                <div class="go-sub">情報I・第4＆3章 // BOUNDARY BUG &amp; 1-STEP TRAP DUNGEON</div>
+                <h1>ガラスのおにぎり探検隊 〜1ズレ即死の境界値ダンジョン〜</h1>
+                <p class="go-lead"><code>n-1</code> と <code>n-2</code>、<code>&lt;=</code> と <code>&lt;</code>、<code>+1</code>忘れ…たった1ズレで即ミス落下する洞窟トラップを笑いながら完全克服！</p>
+                <canvas id="go-title-cv" width="520" height="150"></canvas>
+                <div class="go-mutter"><strong>塩むすび探検家：</strong>「段差1ミリずれただけで海苔がはがれて即ダウンむす…境界値だけは絶対に間違えないむす…」</div>
+                <div class="go-actions">
+                    <button type="button" id="btn-start" class="go-btn primary go-pulse" onclick="startApp()">🔦 洞窟へもぐる！</button>
+                    <button type="button" class="go-btn" onclick="toraModal.open()">📘 虎の巻（図解）</button>
+                    <button type="button" class="go-btn" onclick="startAtStage(3)">📝 共通テスト演習(6問)</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-play" class="screen">
+            <nav class="st-tabs" aria-label="ステージ一覧">
+                <button type="button" class="st-tab active" data-st="1" onclick="switchStage(1)">1. 1ズレ即死の罠</button>
+                <button type="button" class="st-tab" data-st="2" onclick="switchStage(2)">2. 0始まり＆桁あふれ</button>
+                <button type="button" class="st-tab" data-st="3" onclick="switchStage(3)">3. 共テ演習(6問)</button>
+            </nav>
+
+            <!-- S1: 極太コマンド枠 境界値トラップ3連戦 -->
+            <div id="stage-1" class="stage-pane active">
+                <div class="go-box">
+                    <div class="stage-head">
+                        <h2 id="trap-title">⚠️ 罠1/3：配列左シフトの上限ミス</h2>
+                        <span class="st-badge" id="badge-s1">突破 0/3</span>
+                    </div>
+                    <canvas id="cave-cv" width="540" height="165"></canvas>
+                    <pre class="code-win" id="trap-code"></pre>
+                    <div class="cmd-grid">
+                        <button type="button" class="cmd-btn" onclick="inspectTrap()">🔍 しらべる（ヒント）</button>
+                        <button type="button" id="btn-run-trap" class="cmd-btn danger" onclick="runTrapTest()">⚡ テスト実行</button>
+                        <button type="button" class="cmd-btn" onclick="openFixTrap()">🔧 境界をなおす</button>
+                        <button type="button" class="cmd-btn" onclick="nextTrap()">▶ つぎの罠へ</button>
+                    </div>
+                    <div id="trap-fix-box" class="fix-box" style="display:none;"></div>
+                    <div class="go-mutter mini" id="s1-msg">まずはそのまま「⚡ テスト実行」を押して1ズレの恐ろしさを体感するか、「🔧 境界をなおす」で修正しよう！</div>
+                    <div class="stage-footer">
+                        <button type="button" class="go-btn primary" onclick="switchStage(2)">次へ：S2 0始まり＆桁あふれ ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- S2: 配列0始まり＆8bitオーバーフロー -->
+            <div id="stage-2" class="stage-pane">
+                <div class="go-box">
+                    <div class="stage-head">
+                        <h2>🧱 S2：配列0始まり ＆ 8bit桁あふれ（オーバーフロー）</h2>
+                        <span class="st-badge" id="badge-s2">未クリア</span>
+                    </div>
+                    <div class="visual-box">
+                        <svg viewBox="0 0 460 76" width="100%" style="max-width:460px;" role="img" aria-label="配列添字と8bit最大値図">
+                            <text x="115" y="18" fill="#FDE047" font-size="11" font-weight="bold" text-anchor="middle">長さ5の配列（添字は0〜4）</text>
+                            <rect x="20" y="28" width="36" height="32" fill="#292524" stroke="#F59E0B"/><text x="38" y="48" fill="#FFF" font-size="11" text-anchor="middle">[0]</text>
+                            <rect x="58" y="28" width="36" height="32" fill="#292524" stroke="#F59E0B"/><text x="76" y="48" fill="#FFF" font-size="11" text-anchor="middle">[1]</text>
+                            <rect x="96" y="28" width="36" height="32" fill="#292524" stroke="#F59E0B"/><text x="114" y="48" fill="#FFF" font-size="11" text-anchor="middle">[2]</text>
+                            <rect x="134" y="28" width="36" height="32" fill="#292524" stroke="#F59E0B"/><text x="152" y="48" fill="#FFF" font-size="11" text-anchor="middle">[3]</text>
+                            <rect x="172" y="28" width="36" height="32" fill="#292524" stroke="#F59E0B"/><text x="190" y="48" fill="#FFF" font-size="11" text-anchor="middle">[4]</text>
+                            <rect x="252" y="18" width="190" height="44" rx="6" fill="#292524" stroke="#EF4444" stroke-width="2"/>
+                            <text x="347" y="36" fill="#FCA5A5" font-size="10" font-family="Consolas" text-anchor="middle">8bit符号なし: 11111111 = 255</text>
+                            <text x="347" y="53" fill="#FEF08A" font-size="10" font-family="Consolas" text-anchor="middle">+1 → 桁あふれ（オーバーフロー）!</text>
+                        </svg>
+                    </div>
+                    <div id="s2-checks" class="check-grid"></div>
+                    <div class="stage-footer">
+                        <button type="button" class="go-btn" onclick="switchStage(1)">◀ S1</button>
+                        <button type="button" class="go-btn primary" onclick="switchStage(3)">次へ：S3 共テ演習(6問) ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- S3: 共通テスト実戦演習（6問） -->
+            <div id="stage-3" class="stage-pane">
+                <div class="go-box">
+                    <div class="stage-head">
+                        <h2>📝 S3：共通テスト実戦演習（全6問・図解＆絞込ガイド）</h2>
+                        <span class="st-badge" id="badge-s3">0 / 6 問</span>
+                    </div>
+                    <p class="go-lead">全6問すべて中立SVG図解付き・<code>💡 絞込ガイド</code>（誤答2択カット＆理由）対応！</p>
+                    <div id="quiz-list"></div>
+                    <div class="go-actions" style="margin-top:12px;">
+                        <button type="button" id="btn-finish-game" class="go-btn primary" onclick="showClear()">🏆 洞窟脱出＆あいことば</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-clear" class="screen">
+            <div class="go-box">
+                <h2>🏆 BOUNDARY DUNGEON CLEAR!!</h2>
+                <div class="clear-stats">
+                    <div class="c-stat"><span>突破トラップ</span><strong id="clear-traps">0/3</strong></div>
+                    <div class="c-stat"><span>1ズレ落下</span><strong id="clear-miss">0回</strong></div>
+                    <div class="c-stat"><span>共テ演習</span><strong id="clear-quiz">0/6</strong></div>
+                </div>
+                <div class="go-mutter"><strong>塩むすび探検家：</strong>「境界値チェック完璧むす…海苔も無事だからラップに包まれて14時間爆睡するむす…」</div>
+                <div id="passcode-slot"></div>
+                <div class="go-actions" style="margin-top:12px;">
+                    <button type="button" class="go-btn primary" onclick="switchStage(3); showScreen('screen-play');">📝 演習を見直す</button>
+                    <button type="button" class="go-btn" onclick="restartApp()">🔁 タイトルへ戻る</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="./lego-audio.js"></script>
+    <script src="./lego-ui.js"></script>
+    <script src="./lego-pixel-world.js"></script>
+    <script src="./lego-calc.js"></script>
+    <script src="./lego-ninjutsu.js"></script>
+    <script src="./main.js"></script>
+</body>
+</html>
