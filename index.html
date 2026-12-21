@@ -24,6 +24,7 @@
             <div class="go-box">
                 <div class="go-sub">情報I・第4＆3章 // BOUNDARY BUG &amp; 1-STEP TRAP DUNGEON</div>
                 <h1>ガラスのおにぎり探検隊 〜1ズレ即死の境界値ダンジョン〜</h1>
+                <div class="hero-banner-wrap"><img src="./hero_banner.jpg" alt="ガラスのおにぎり探検隊 1ズレ即死の境界値ダンジョン 看板イラスト" class="hero-banner-img"></div>
                 <p class="go-lead"><code>n-1</code> と <code>n-2</code>、<code>&lt;=</code> と <code>&lt;</code>、<code>+1</code>忘れ…たった1ズレで即ミス落下する洞窟トラップを笑いながら完全克服！</p>
                 <canvas id="go-title-cv" width="520" height="150"></canvas>
                 <div class="go-mutter"><strong>塩むすび探検家：</strong>「段差1ミリずれただけで海苔がはがれて即ダウンむす…境界値だけは絶対に間違えないむす…」</div>
@@ -112,6 +113,7 @@
         <section id="screen-clear" class="screen">
             <div class="go-box">
                 <h2>🏆 BOUNDARY DUNGEON CLEAR!!</h2>
+                <div class="hero-banner-wrap clear-banner"><img src="./hero_banner.jpg" alt="ガラスのおにぎり探検隊 1ズレ即死の境界値ダンジョン クリア記念バナー" class="hero-banner-img"></div>
                 <div class="clear-stats">
                     <div class="c-stat"><span>突破トラップ</span><strong id="clear-traps">0/3</strong></div>
                     <div class="c-stat"><span>1ズレ落下</span><strong id="clear-miss">0回</strong></div>
@@ -127,11 +129,13 @@
         </section>
     </main>
 
+    <script>window.LEGO_ENHANCE_CFG = {"bgmTheme": "puzzle", "guides": {"stage-1": {"text": "境界の罠（n-2 / < / +1）を1ズレせず選択！0始まりを常に意識しよう！", "target": "#stage-1 button"}, "stage-2": {"text": "二分探索・桁あふれ・端っこのテストケース（最小-1/最小/最大）を攻略しよう！", "target": "#stage-2 button"}, "stage-3": {"text": "共テ6問に挑戦！間違えた問題だけ下でリベンジ復習するとゴールド認定GET！", "target": "#quiz-list"}}};</script>
     <script src="./lego-audio.js"></script>
     <script src="./lego-ui.js"></script>
     <script src="./lego-pixel-world.js"></script>
     <script src="./lego-calc.js"></script>
     <script src="./lego-ninjutsu.js"></script>
     <script src="./main.js"></script>
+    <script src="./lego-review.js"></script>
 </body>
 </html>

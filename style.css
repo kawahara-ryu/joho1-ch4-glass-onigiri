@@ -84,3 +84,30 @@ body {
 .c-stat span { display: block; font-size: 0.72rem; color: #FDBA74; font-weight: 800; }
 .c-stat strong { font-size: 1.25rem; color: #FEF08A; font-family: Consolas, monospace; }
 code { background: #0C0704; color: #FDE047; padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; font-size: 0.88em; }
+
+/* === 10x Hero Banner Enhancement === */
+.hero-banner-wrap {
+    margin: 8px auto 10px auto;
+    max-width: 720px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid rgba(250, 204, 21, 0.6);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    background: #050814;
+}
+.hero-banner-img {
+    width: 100%;
+    max-height: 195px;
+    object-fit: cover;
+    display: block;
+}
+.hero-banner-wrap.clear-banner {
+    max-width: 560px;
+}
+.hero-banner-wrap.clear-banner .hero-banner-img {
+    max-height: 138px;
+}
+@media (max-width: 560px) {
+    .hero-banner-img { max-height: 150px; }
+    .hero-banner-wrap.clear-banner .hero-banner-img { max-height: 112px; }
+}
