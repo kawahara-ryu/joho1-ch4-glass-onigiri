@@ -1,17 +1,25 @@
 /**
- * LEGO Review & Guide Plugin (lego-review.js) v1.0
+ * LEGO Review & Guide Plugin (lego-review.js) v2.0（ユニバーサル対応版）
  * 1行 <script src="./lego-review.js"></script> を追加するだけで以下3機能を自動マウント：
  *  A. 誤答リベンジ復習ループ ＆ 弱点タグ診断カルテ（全問撃破で「★リベンジ完全制覇」ゴールド認定）
- *  B. 🔰 ゼロからガイドモード（アクティブステージに応じた1行実況＋光リング誘導）
- *  C. ✨ クリア紙吹雪 ＆ 看板バナーのクリア済スタンプ演出
+ *     - #quiz-list / #quiz-area / #ls-q-list（lego-suite動的モーダル） / #mock-questions-list 対応
+ *  B. 🔰 ゼロからガイドモード（独自ガイドや LegoSuite が無いアプリにのみ自動挿入・二重表示防止）
+ *  C. ✨ クリア紙吹雪（#screen-clear / #clear-screen / #screen-result / #result-screen 対応）
+ *     ＆ 看板バナーのクリア済スタンプ演出
  *
  * ※ transform: scale() 脈動は不使用（box-shadowのみ）
  * ※ 合字防止CSSを先頭に必須記載
+ * ※ MutationObserver 再入ガード完備
  */
 (function () {
     'use strict';
 
     if (window.LegoReview) return;
+
+    const QUIZ_CONTAINER_SEL = '#quiz-list, #quiz-area, #ls-q-list, #mock-questions-list';
+    const QUIZ_CARD_SEL = '.quiz-card, .q-card, .exam-card, .ls-q-card, .mock-q-card';
+    const OPT_BTN_SEL = 'button.opt-btn, .ls-opt-btn, .quiz-opt, .q-opts button, .quiz-opts button, .choices button';
+    const CLEAR_SCREEN_SEL = '#screen-clear, #clear-screen, #screen-result, #result-screen';
 
     const CSS = `
 *, *::before, *::after {
@@ -207,9 +215,9 @@
         { tag: 'アルゴリズム/探索', re: /ソート|整列|バブル|選択|挿入|探索|二分|線形|迷路|BFS|DFS|キュー|スタック|再帰|計算量/, tip: 'トレース表で「1周ごとの変化」を紙に書くと一瞬で整理できるニャ！' },
         { tag: '境界値/配列', re: /境界|1ズレ|添字|配列|0始まり|n-2|n-1|桁あふれ|ループ|二重|インデックス/, tip: '配列は「0番〜要素数-1番」！端っこの値（最小-1 / 最小 / 最大）を必ず代入チェック！' },
         { tag: 'ネットワーク/IP', re: /HTTP|HTTPS|TLS|暗号|盗聴|改ざん|DNS|IP|TCP|UDP|ルータ|転送|DHCP|NAT|SMTP|POP|IMAP|404|500|LAN|パケット/, tip: '「名前解決=DNS / 配送=IP / 信頼分割=TCP / 暗号=HTTPS」の役割分担を押さえよう！' },
-        { tag: '2進数/データ量', re: /2進|16進|RGB|bit|Byte|ビット|バイト|圧縮|補数|シフト|画素|標本|量子|符号|パリティ|ASCII|Unicode/, tip: '公式忍術バー（右下）の「♪音データ」「▣画像量」「01 2進数」で即検算しよう！' },
-        { tag: '統計/箱ひげ図', re: /箱ひげ|四分位|IQR|外れ値|中央値|平均|分散|相関|残差|回帰|検定|p値|度数|クロス|ヒストグラム/, tip: '外れ値は「Q3 + 1.5×IQR」超え！相関≠因果（第三の要因）に注意！' },
-        { tag: '知財/デザイン', re: /著作|特許|意匠|商標|実用新案|CC|ライセンス|UD|ユニバーサル|配色|コントラスト|著作権|PDCA|KPI/, tip: '「無方式=著作権 / 審査あり20年=特許 / デザイン25年=意匠 / 10年更新=商標」を確認！' },
+        { tag: '2進数/データ量', re: /2進|16進|RGB|bit|Byte|ビット|バイト|圧縮|補数|シフト|画素|標本|量子|符号|パリティ|ASCII|Unicode|加算器|論理|AND|OR|XOR|NOT/, tip: '公式忍術バー（右下）の「♪音データ」「▣画像量」「01 2進数」「∧論理回路」で即検算しよう！' },
+        { tag: '統計/箱ひげ図', re: /箱ひげ|四分位|IQR|外れ値|中央値|平均|分散|相関|残差|回帰|検定|p値|度数|クロス|ヒストグラム|帰無仮説/, tip: '外れ値は「Q3 + 1.5×IQR」超え！相関≠因果（第三の要因）に注意！' },
+        { tag: '知財/デザイン', re: /著作|特許|意匠|商標|実用新案|CC|ライセンス|UD|ユニバーサル|配色|コントラスト|著作権|PDCA|KPI|SQL|データベース|主キー|排他/, tip: '「無方式=著作権 / 審査あり20年=特許 / デザイン25年=意匠 / 10年更新=商標」を確認！' },
     ];
 
     const state = {
@@ -222,6 +230,9 @@
         guideRingEl: null,
         confettiFired: false,
         goldApplied: false,
+        _updatingGuide: false,
+        _renderingRevenge: false,
+        _activeContainer: null,
     };
 
     function getSound() {
@@ -246,55 +257,69 @@
         return { tag: '総合/情報I', tip: '「📘 虎の巻」と「🥷 忍術公式」を見比べて、キーワードの対比を整理しよう！' };
     }
 
-    function extractCardInfo(card, idx) {
-        const titleEl = card.querySelector('.q-head, .quiz-title, h3, h4, strong');
-        const title = titleEl ? titleEl.textContent.trim().slice(0, 60) : `Q${idx + 1}`;
-        const textEl = card.querySelector('.q-text, .quiz-text, .q-body, p');
-        const rawText = textEl ? textEl.textContent.trim() : card.textContent.trim().slice(0, 140);
-        const expEl = card.querySelector('.q-exp, .quiz-exp, .exp-box');
-        const exp = expEl ? expEl.textContent.trim() : '正解の定義と図表の条件をもう一度見直そう！';
+    function filterOptionButtons(card) {
+        let btns = Array.from(card.querySelectorAll(OPT_BTN_SEL));
+        if (!btns.length) btns = Array.from(card.querySelectorAll('button'));
+        return btns.filter(b => {
+            if (b.closest('#lego-revenge-panel')) return false;
+            if (b.classList.contains('elim-btn') || b.classList.contains('cut-btn') || b.classList.contains('ls-btn-hint') || b.classList.contains('hint-btn')) return false;
+            const t = b.textContent || '';
+            if (t.includes('✂') || t.includes('絞込') || t.includes('ヒント') || t.includes('スキャン')) return false;
+            return true;
+        });
+    }
 
-        // 選択肢はグローバル quizData / quizDataRaw が取れればそれを最優先
+    function extractCardInfo(card, idx, containerId) {
+        const titleEl = card.querySelector('.ls-q-title, .q-head, .quiz-title, h3, h4, strong');
+        const title = titleEl ? titleEl.textContent.trim().slice(0, 70) : `Q${idx + 1}`;
+        const textEl = card.querySelector('.q-text, .quiz-text, .q-body, .mock-q-prompt, p');
+        const rawText = textEl ? textEl.textContent.trim() : title;
+        const expEl = card.querySelector('.ls-exp-box, .q-exp, .quiz-exp, .exp-box');
+        const exp = expEl ? expEl.textContent.replace(/🩺[\s\S]*$/, '').trim() : '正解の定義と図表の条件をもう一度見直そう！';
+
         let opts = [];
         let ans = -1;
         let qText = rawText;
         let qExp = exp;
 
-        const gList = Array.isArray(window.quizData) ? window.quizData
-            : (typeof quizData !== 'undefined' && Array.isArray(quizData) ? quizData : null);
-        const rawList = Array.isArray(window.quizDataRaw) ? window.quizDataRaw
-            : (typeof quizDataRaw !== 'undefined' && Array.isArray(quizDataRaw) ? quizDataRaw : null);
+        // 動的モーダル（#ls-q-list）以外はグローバル quizData / quizDataRaw を優先参照
+        const isSuiteModal = containerId === 'ls-q-list';
+        if (!isSuiteModal) {
+            const gList = Array.isArray(window.quizData) ? window.quizData
+                : (typeof quizData !== 'undefined' && Array.isArray(quizData) ? quizData : null);
+            const rawList = Array.isArray(window.quizDataRaw) ? window.quizDataRaw
+                : (typeof quizDataRaw !== 'undefined' && Array.isArray(quizDataRaw) ? quizDataRaw : null);
 
-        const matchItem = (list) => {
-            if (!list) return null;
-            return list.find(it => it && it.title && title && (title.includes(it.title.slice(0, 10)) || it.title.includes(title.slice(0, 10)))) || list[idx] || null;
-        };
-
-        const gItem = matchItem(gList);
-        const rItem = matchItem(rawList);
-        const src = gItem || rItem;
-
-        if (src && Array.isArray(src.opts) && src.opts.length >= 2) {
-            opts = src.opts.map(o => typeof o === 'object' ? (o.label || o.text || String(o)) : String(o));
-            if (typeof src.ans === 'number') ans = src.ans;
-            else if (typeof src.answer === 'number') ans = src.answer;
-            else if (Array.isArray(src.opts) && typeof src.opts[0] === 'object') {
-                ans = src.opts.findIndex(o => o && (o.ok || o.correct));
+            const matchItem = (list) => {
+                if (!list) return null;
+                return list.find(it => it && it.title && title && (title.includes(it.title.slice(0, 10)) || it.title.includes(title.slice(0, 10)))) || list[idx] || null;
+            };
+            const src = matchItem(gList) || matchItem(rawList);
+            if (src && Array.isArray(src.opts) && src.opts.length >= 2) {
+                opts = src.opts.map(o => typeof o === 'object' ? (o.label || o.text || String(o)) : String(o));
+                if (typeof src.ans === 'number') ans = src.ans;
+                else if (typeof src.answer === 'number') ans = src.answer;
+                else if (typeof src.opts[0] === 'object') {
+                    ans = src.opts.findIndex(o => o && (o.ok || o.correct));
+                }
+                if (src.text) qText = String(src.text).replace(/<[^>]+>/g, '');
+                if (src.exp) qExp = String(src.exp).replace(/<[^>]+>/g, '');
             }
-            if (src.text) qText = String(src.text).replace(/<[^>]+>/g, '');
-            if (src.exp) qExp = String(src.exp).replace(/<[^>]+>/g, '');
-        } else {
-            // DOMフォールバック
-            const optBtns = Array.from(card.querySelectorAll('button.opt-btn, .q-opts button, .quiz-opts button'))
-                .filter(b => !b.classList.contains('elim-btn') && !b.classList.contains('cut-btn') && !b.textContent.includes('✂') && !b.textContent.includes('絞込'));
-            opts = optBtns.map(b => b.textContent.trim().replace(/^\d+\.\s*/, ''));
-            const correctIdx = optBtns.findIndex(b => b.classList.contains('correct'));
-            if (correctIdx >= 0) ans = correctIdx;
+        }
+
+        // DOMフォールバック（lego-suite.js の .ls-q-card やシャッフル済みボタンをそのまま正確に取得！）
+        if (opts.length < 2 || ans < 0) {
+            const optBtns = filterOptionButtons(card);
+            if (optBtns.length >= 2) {
+                opts = optBtns.map(b => b.textContent.trim().replace(/^\d+\.\s*/, ''));
+                const correctIdx = optBtns.findIndex(b => b.classList.contains('correct') || b.classList.contains('ok') || b.classList.contains('picked-ok'));
+                if (correctIdx >= 0) ans = correctIdx;
+            }
         }
 
         const tagInfo = detectTag(title + ' ' + qText + ' ' + opts.join(' ') + ' ' + qExp);
         return {
-            key: `q-${idx}`,
+            key: `${containerId || 'q'}-${idx}`,
             title,
             text: qText,
             opts,
@@ -314,22 +339,40 @@
         document.head.appendChild(st);
     }
 
-    /* -------- A. リベンジ復習パネル -------- */
-    function getQuizCards() {
-        const list = document.getElementById('quiz-list');
-        if (!list) return [];
-        return Array.from(list.querySelectorAll('.quiz-card, .q-card, .exam-card')).filter(el => !el.closest('#lego-revenge-panel'));
+    function getActiveQuizContainer() {
+        if (state._activeContainer && document.body.contains(state._activeContainer)) {
+            return state._activeContainer;
+        }
+        return document.querySelector(QUIZ_CONTAINER_SEL);
     }
 
-    function recordWrong(card, idx) {
+    function getQuizCards(container) {
+        if (!container) return [];
+        return Array.from(container.querySelectorAll(QUIZ_CARD_SEL)).filter(el => !el.closest('#lego-revenge-panel'));
+    }
+
+    function resetWrongMap() {
+        state.wrongMap.clear();
+        state.revengeQueue = [];
+        state.revengePos = 0;
+        state.revengeActive = false;
+        state.revengeCompleted = false;
+        state.goldApplied = false;
+        const panel = document.getElementById('lego-revenge-panel');
+        if (panel) panel.style.display = 'none';
+    }
+
+    function recordWrong(card, idx, container) {
         if (state.revengeCompleted) state.revengeCompleted = false;
-        const info = extractCardInfo(card, idx);
+        state._activeContainer = container;
+        const info = extractCardInfo(card, idx, container ? container.id : 'q');
         const existing = state.wrongMap.get(info.key);
         if (existing) {
             existing.resolved = false;
-            if (existing.ans < 0 && info.ans >= 0) {
+            if (info.ans >= 0 && info.opts.length >= 2) {
                 existing.ans = info.ans;
                 existing.opts = info.opts;
+                existing.exp = info.exp;
             }
         } else {
             state.wrongMap.set(info.key, info);
@@ -337,11 +380,10 @@
         renderRevengePanel();
     }
 
-    function recordCorrect(card, idx) {
-        const key = `q-${idx}`;
+    function recordCorrect(card, idx, container) {
+        const key = `${container ? container.id : 'q'}-${idx}`;
         const existing = state.wrongMap.get(key);
         if (existing && !state.revengeActive) {
-            // 本体で正解を選び直した場合は候補から解消
             existing.resolved = true;
             if (Array.from(state.wrongMap.values()).every(v => v.resolved)) {
                 state.revengeCompleted = true;
@@ -352,91 +394,101 @@
     }
 
     function ensureRevengeContainer() {
-        let panel = document.getElementById('lego-revenge-panel');
-        if (panel) return panel;
-        const list = document.getElementById('quiz-list');
+        const list = getActiveQuizContainer();
         if (!list || !list.parentElement) return null;
-        panel = document.createElement('div');
-        panel.id = 'lego-revenge-panel';
-        panel.className = 'lego-revenge-panel';
-        panel.style.display = 'none';
-        list.insertAdjacentElement('afterend', panel);
+        let panel = document.getElementById('lego-revenge-panel');
+        if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'lego-revenge-panel';
+            panel.className = 'lego-revenge-panel';
+            panel.style.display = 'none';
+        }
+        // 動的モーダル再描画でlistが作り直された場合も正しい位置へ再配置
+        if (panel.previousElementSibling !== list) {
+            list.insertAdjacentElement('afterend', panel);
+        }
         return panel;
     }
 
     function renderRevengePanel() {
+        if (state._renderingRevenge) return;
         const items = Array.from(state.wrongMap.values());
         if (!items.length) return;
-        const panel = ensureRevengeContainer();
-        if (!panel) return;
-        panel.style.display = 'block';
+        state._renderingRevenge = true;
+        try {
+            const panel = ensureRevengeContainer();
+            if (!panel) return;
+            panel.style.display = 'block';
 
-        const pending = items.filter(x => !x.resolved);
-        const tags = Array.from(new Set((pending.length ? pending : items).map(x => x.tag)));
-        const firstTip = (pending[0] || items[0]).tip;
+            const pending = items.filter(x => !x.resolved);
+            const tags = Array.from(new Set((pending.length ? pending : items).map(x => x.tag)));
+            const firstTip = (pending[0] || items[0]).tip;
 
-        if (pending.length === 0) {
-            panel.classList.add('is-complete');
+            if (pending.length === 0) {
+                panel.classList.add('is-complete');
+                panel.innerHTML = `
+                    <div class="lego-rv-head">
+                        <span class="lego-rv-title">🏆 リベンジ完全制覇！誤答した全 ${items.length} 問を撃破しました！</span>
+                        <span class="lego-rv-tag" style="border-color:#FACC15;color:#FEF08A;">★ ゴールド認定</span>
+                    </div>
+                    <div class="lego-rv-advice" style="margin-bottom:0;">クリア画面のあいことばに「★リベンジ完全制覇」ゴールドリボンが付与されるよ！</div>
+                `;
+                state.revengeActive = false;
+                state.revengeCompleted = true;
+                applyGoldBadgeIfClear();
+                return;
+            }
+
+            panel.classList.remove('is-complete');
+            const tagsHtml = tags.map(t => `<span class="lego-rv-tag">弱点: ${escapeHtml(t)}</span>`).join('');
+
+            let quizHtml = '';
+            if (state.revengeActive && state.revengeQueue[state.revengePos]) {
+                const cur = state.revengeQueue[state.revengePos];
+                const optsHtml = cur.opts && cur.opts.length >= 2 && cur.ans >= 0
+                    ? cur.opts.map((o, oi) => `<button type="button" class="lego-rv-opt" data-rv-opt="${oi}">${oi + 1}. ${escapeHtml(o)}</button>`).join('')
+                    : `<button type="button" class="lego-rv-opt" data-rv-self="1">✅ 本体の解説を読み直して理解した！（撃破）</button>`;
+                quizHtml = `
+                    <div class="lego-rv-card" id="lego-rv-active-card">
+                        <div class="lego-rv-qhead">🔥 リベンジ ${state.revengePos + 1} / ${state.revengeQueue.length} — ${escapeHtml(cur.title)} [${escapeHtml(cur.tag)}]</div>
+                        <div class="lego-rv-qtext">${escapeHtml(cur.text)}</div>
+                        <div class="lego-rv-opts">${optsHtml}</div>
+                        <div id="lego-rv-exp-slot"></div>
+                    </div>
+                `;
+            }
+
             panel.innerHTML = `
                 <div class="lego-rv-head">
-                    <span class="lego-rv-title">🏆 リベンジ完全制覇！誤答した全 ${items.length} 問を撃破しました！</span>
-                    <span class="lego-rv-tag" style="border-color:#FACC15;color:#FEF08A;">★ ゴールド認定</span>
+                    <span class="lego-rv-title">🔥 間違えた問題だけリベンジ復習（残 ${pending.length} / ${items.length} 問）</span>
+                    ${state.revengeActive ? '' : `<button type="button" class="lego-rv-btn" id="lego-rv-start-btn">🔥 リベンジ開始（${pending.length}問）</button>`}
                 </div>
-                <div class="lego-rv-advice" style="margin-bottom:0;">クリア画面のあいことばに「★リベンジ完全制覇」ゴールドリボンが付与されたよ！</div>
+                <div class="lego-rv-tags">${tagsHtml}</div>
+                <div class="lego-rv-advice">💡 弱点カルテ：${escapeHtml(firstTip)}</div>
+                ${quizHtml}
             `;
-            state.revengeActive = false;
-            state.revengeCompleted = true;
-            applyGoldBadgeIfClear();
-            return;
-        }
 
-        panel.classList.remove('is-complete');
-        const tagsHtml = tags.map(t => `<span class="lego-rv-tag">弱点: ${escapeHtml(t)}</span>`).join('');
+            const startBtn = document.getElementById('lego-rv-start-btn');
+            if (startBtn) {
+                startBtn.addEventListener('click', () => {
+                    const s = getSound();
+                    if (s && s.playClick) s.playClick();
+                    state.revengeQueue = pending.slice().sort(() => Math.random() - 0.5);
+                    state.revengePos = 0;
+                    state.revengeActive = true;
+                    renderRevengePanel();
+                });
+            }
 
-        let quizHtml = '';
-        if (state.revengeActive && state.revengeQueue[state.revengePos]) {
-            const cur = state.revengeQueue[state.revengePos];
-            const optsHtml = cur.opts && cur.opts.length >= 2 && cur.ans >= 0
-                ? cur.opts.map((o, oi) => `<button type="button" class="lego-rv-opt" data-rv-opt="${oi}">${oi + 1}. ${escapeHtml(o)}</button>`).join('')
-                : `<button type="button" class="lego-rv-opt" data-rv-self="1">✅ 本体の解説を読み直して理解した！（撃破）</button>`;
-            quizHtml = `
-                <div class="lego-rv-card" id="lego-rv-active-card">
-                    <div class="lego-rv-qhead">🔥 リベンジ ${state.revengePos + 1} / ${state.revengeQueue.length} — ${escapeHtml(cur.title)} [${escapeHtml(cur.tag)}]</div>
-                    <div class="lego-rv-qtext">${escapeHtml(cur.text)}</div>
-                    <div class="lego-rv-opts">${optsHtml}</div>
-                    <div id="lego-rv-exp-slot"></div>
-                </div>
-            `;
-        }
-
-        panel.innerHTML = `
-            <div class="lego-rv-head">
-                <span class="lego-rv-title">🔥 間違えた問題だけリベンジ復習（残 ${pending.length} / ${items.length} 問）</span>
-                ${state.revengeActive ? '' : `<button type="button" class="lego-rv-btn" id="lego-rv-start-btn">🔥 リベンジ開始（${pending.length}問）</button>`}
-            </div>
-            <div class="lego-rv-tags">${tagsHtml}</div>
-            <div class="lego-rv-advice">💡 弱点カルテ：${escapeHtml(firstTip)}</div>
-            ${quizHtml}
-        `;
-
-        const startBtn = document.getElementById('lego-rv-start-btn');
-        if (startBtn) {
-            startBtn.addEventListener('click', () => {
-                const s = getSound();
-                if (s && s.playClick) s.playClick();
-                state.revengeQueue = pending.slice().sort(() => Math.random() - 0.5);
-                state.revengePos = 0;
-                state.revengeActive = true;
-                renderRevengePanel();
+            panel.querySelectorAll('[data-rv-opt]').forEach(btn => {
+                btn.addEventListener('click', () => handleRevengeAnswer(Number(btn.dataset.rvOpt), btn));
             });
-        }
-
-        panel.querySelectorAll('[data-rv-opt]').forEach(btn => {
-            btn.addEventListener('click', () => handleRevengeAnswer(Number(btn.dataset.rvOpt), btn));
-        });
-        const selfBtn = panel.querySelector('[data-rv-self]');
-        if (selfBtn) {
-            selfBtn.addEventListener('click', () => handleRevengeSelfDone());
+            const selfBtn = panel.querySelector('[data-rv-self]');
+            if (selfBtn) {
+                selfBtn.addEventListener('click', () => handleRevengeSelfDone());
+            }
+        } finally {
+            state._renderingRevenge = false;
         }
     }
 
@@ -488,8 +540,7 @@
     function applyGoldBadgeIfClear() {
         if (!state.revengeCompleted || state.goldApplied) return;
         const slot = document.getElementById('passcode-slot');
-        if (!slot) return;
-        if (slot.querySelector('.lego-gold-ribbon')) return;
+        if (!slot || slot.querySelector('.lego-gold-ribbon')) return;
         const ribbon = document.createElement('div');
         ribbon.className = 'lego-gold-ribbon';
         ribbon.textContent = '🏆 ★ リベンジ完全制覇ゴールド認定！誤答した問題をすべて自力で解き直しました！';
@@ -499,44 +550,86 @@
         if (s && s.playStamp) s.playStamp();
     }
 
-    function watchQuizList() {
-        const list = document.getElementById('quiz-list');
-        if (!list) return;
-
-        // クリック委譲で .wrong / .correct 付与を検知
-        list.addEventListener('click', (e) => {
-            const btn = e.target.closest('button');
-            if (!btn) return;
-            setTimeout(() => {
-                const cards = getQuizCards();
-                cards.forEach((card, idx) => {
-                    if (card.querySelector('button.wrong')) {
-                        if (!card.dataset.legoWrongLogged) {
-                            card.dataset.legoWrongLogged = '1';
-                            recordWrong(card, idx);
-                        }
-                    } else if (btn.closest('.quiz-card, .q-card, .exam-card') === card && btn.classList.contains('correct')) {
-                        recordCorrect(card, idx);
-                    }
-                });
-            }, 60);
-        });
-
-        // DOM変化監視（プログラムから .wrong を付与した場合にも対応）
-        const mo = new MutationObserver(() => {
-            const cards = getQuizCards();
-            cards.forEach((card, idx) => {
-                const wBtns = card.querySelectorAll('button.wrong');
-                if (wBtns.length > 0 && !card.dataset.legoWrongLogged) {
+    function scanContainerForWrongs(container) {
+        if (!container || state._renderingRevenge) return;
+        const cards = getQuizCards(container);
+        cards.forEach((card, idx) => {
+            if (card.classList.contains('q-ng') || card.querySelector('button.wrong, .ls-opt-btn.wrong, .picked-ng, .wrong')) {
+                if (!card.dataset.legoWrongLogged) {
                     card.dataset.legoWrongLogged = '1';
-                    recordWrong(card, idx);
+                    recordWrong(card, idx, container);
                 }
-            });
+            }
         });
-        mo.observe(list, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        // lego-suite.js 等で再描画された後も既記録の誤答があればリベンジパネルを再マウント
+        if (state.wrongMap.size > 0) {
+            const p = document.getElementById('lego-revenge-panel');
+            if (!p || !document.body.contains(p) || p.previousElementSibling !== container) {
+                state._activeContainer = container;
+                renderRevengePanel();
+            }
+        }
     }
 
-    /* -------- B. 🔰 ゼロからガイドバー -------- */
+    function watchQuizContainers() {
+        // document.body レベルのクリック委譲（後から作られる動的モーダルにも対応）
+        document.body.addEventListener('click', (e) => {
+            if (e.target.closest('#lego-revenge-panel')) return;
+            // lego-suite.js の類題切替・シャッフル時はリセット
+            if (e.target.closest('.ls-set-btn, #ls-mock-next-set, #ls-btn-shuffle')) {
+                setTimeout(resetWrongMap, 20);
+                return;
+            }
+            const container = e.target.closest(QUIZ_CONTAINER_SEL);
+            if (!container) return;
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            state._activeContainer = container;
+            setTimeout(() => {
+                const fresh = document.getElementById(container.id) || container;
+                const cards = getQuizCards(fresh);
+                cards.forEach((card, idx) => {
+                    if (card.classList.contains('q-ng') || card.querySelector('button.wrong, .ls-opt-btn.wrong, .picked-ng')) {
+                        if (!card.dataset.legoWrongLogged) {
+                            card.dataset.legoWrongLogged = '1';
+                            recordWrong(card, idx, fresh);
+                        }
+                    } else if (btn.closest(QUIZ_CARD_SEL) === card && (btn.classList.contains('correct') || btn.classList.contains('ok') || btn.classList.contains('picked-ok'))) {
+                        recordCorrect(card, idx, fresh);
+                    }
+                });
+                scanContainerForWrongs(fresh);
+            }, 90);
+        });
+
+        // 既存コンテナ＆動的出現（#ls-q-list等）を軽量監視
+        let scanScheduled = false;
+        const scheduleScan = () => {
+            if (scanScheduled || state._renderingRevenge) return;
+            scanScheduled = true;
+            setTimeout(() => {
+                scanScheduled = false;
+                document.querySelectorAll(QUIZ_CONTAINER_SEL).forEach(c => scanContainerForWrongs(c));
+            }, 80);
+        };
+        const mo = new MutationObserver((mutations) => {
+            if (state._renderingRevenge) return;
+            for (const m of mutations) {
+                if (m.target && m.target.closest && m.target.closest('#lego-revenge-panel')) continue;
+                if (m.type === 'childList' && document.querySelector(QUIZ_CONTAINER_SEL)) {
+                    scheduleScan();
+                    return;
+                }
+                if (m.type === 'attributes' && m.target && m.target.closest && m.target.closest(QUIZ_CONTAINER_SEL)) {
+                    scheduleScan();
+                    return;
+                }
+            }
+        });
+        mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    }
+
+    /* -------- B. 🔰 ゼロからガイドバー（重複防止スマートガード付） -------- */
     function getActiveGuideEntry() {
         const cfg = window.LEGO_ENHANCE_CFG || {};
         const guides = cfg.guides || {};
@@ -560,12 +653,8 @@
 
             const nextTgt = (state.guideOpen && entry && entry.target) ? document.querySelector(entry.target) : null;
             if (state.guideRingEl !== nextTgt) {
-                if (state.guideRingEl) {
-                    state.guideRingEl.classList.remove('lego-guide-ring');
-                }
-                if (nextTgt) {
-                    nextTgt.classList.add('lego-guide-ring');
-                }
+                if (state.guideRingEl) state.guideRingEl.classList.remove('lego-guide-ring');
+                if (nextTgt) nextTgt.classList.add('lego-guide-ring');
                 state.guideRingEl = nextTgt;
             }
         } finally {
@@ -573,9 +662,21 @@
         }
     }
 
+    function shouldSkipGuideBar() {
+        const cfg = window.LEGO_ENHANCE_CFG || {};
+        if (cfg.disableGuide === true) return true;
+        // 明示的な guides 設定がある新作群は常にゼロからガイドを表示
+        if (cfg.guides && Object.keys(cfg.guides).length > 0) return false;
+        // 独自ガイドを持つアプリや lego-suite 搭載アプリでは二重表示を防ぐ
+        if (window.LegoSuite) return true;
+        if (document.querySelector('.guide-bar, #btn-guide-toggle, #sim-step-guide, #mock-guide-pill, .step-guide')) return true;
+        return false;
+    }
+
     function mountGuideBar() {
         const screenPlay = document.getElementById('screen-play');
         if (!screenPlay || document.getElementById('lego-guide-bar')) return;
+        if (shouldSkipGuideBar()) return;
 
         const bar = document.createElement('div');
         bar.id = 'lego-guide-bar';
@@ -662,10 +763,11 @@
     }
 
     function watchClearScreen() {
-        const sc = document.getElementById('screen-clear');
-        if (!sc) return;
-        const onActive = () => {
-            if (!sc.classList.contains('active')) {
+        const screens = document.querySelectorAll(CLEAR_SCREEN_SEL);
+        if (!screens.length) return;
+        const onCheck = () => {
+            const activeSc = Array.from(screens).find(sc => sc.classList.contains('active'));
+            if (!activeSc) {
                 state.confettiFired = false;
                 return;
             }
@@ -674,8 +776,7 @@
                 const s = getSound();
                 if (s && s.playConfetti) s.playConfetti();
                 launchConfetti();
-                // クリア画面のバナーにスタンプ付与
-                const bWrap = sc.querySelector('.hero-banner-wrap');
+                const bWrap = activeSc.querySelector('.hero-banner-wrap');
                 if (bWrap && !bWrap.querySelector('.lego-clear-stamp')) {
                     const st = document.createElement('div');
                     st.className = 'lego-clear-stamp';
@@ -685,15 +786,15 @@
             }
             applyGoldBadgeIfClear();
         };
-        const mo = new MutationObserver(onActive);
-        mo.observe(sc, { attributes: true, attributeFilter: ['class'] });
-        onActive();
+        const mo = new MutationObserver(onCheck);
+        screens.forEach(sc => mo.observe(sc, { attributes: true, attributeFilter: ['class'] }));
+        onCheck();
     }
 
     function init() {
         ensureStyles();
         mountGuideBar();
-        watchQuizList();
+        watchQuizContainers();
         watchClearScreen();
     }
 
@@ -705,6 +806,7 @@
 
     window.LegoReview = {
         getState: () => state,
+        resetWrongMap,
         launchConfetti,
         updateGuideBar,
         openRevenge: () => {
