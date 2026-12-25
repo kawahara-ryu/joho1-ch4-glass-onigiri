@@ -182,8 +182,55 @@ const toraModal = LegoUI.createToraModal({
 const quizDataRaw = [
     {
         title: 'Q1. 配列左シフトのループ上限',
+        conceptCard: {"img": "./card_binary_loop.jpg", "title": "🔁 1コマ図解：境界 +1 / -1 の1ズレが無限ループを生む！", "caption": "範囲更新で chuo を外し忘れると、おにぎりと同じく一生同じ場所を回り続けるよ！"},
         text: '要素数 <code>n</code> の配列を左へ1つ詰める <code>L[i] = L[i+1]</code> の正しいループ上限はどれか。',
-        svg: '<svg viewBox="0 0 380 56" width="100%" style="max-width:380px;"><text x="190" y="32" fill="#FEF08A" font-size="12" font-family="Consolas" text-anchor="middle">L[0] ← L[1] ... L[n-2] ← L[n-1]</text></svg>',
+        guideHint: '最後の代入「L[末尾-1] ← L[末尾]」のとき、右辺 L[i+1] がちょうど L[n-1] になる i の値を逆算しよう！',
+        svg: `<div class="mock-vis-wrap">
+            <div class="mock-vis-cap">📋 プログラム1 ＆ 図1：配列メモリ左シフト図（例：要素数 n = 5）</div>
+            <div class="mock-dncl" style="margin-bottom:8px;">
+                <div class="mock-dncl-head">プログラム1（DNCL・全4行）</div>
+                <pre class="mock-dncl-body"><span class="mock-ln">01</span>n ← 要素数(L)  <span class="cmt"># 例: n = 5 のとき有効添字は 0〜4</span>
+<span class="mock-ln">02</span><span class="kw">for</span> i ← <span class="num">0</span> <span class="kw">to</span> <span class="blank" data-reveal="n - 2">［ ？ ］</span>:
+<span class="mock-ln">03</span>  L[i] ← L[i + <span class="num">1</span>]
+<span class="mock-ln">04</span>L[n - <span class="num">1</span>] ← <span class="num">0</span>  <span class="cmt"># 末尾の空き枠を 0 で埋める</span></pre>
+            </div>
+            <div class="mock-vis-svg-box">
+                <svg viewBox="0 0 560 128" role="img" aria-label="配列左シフトのメモリ配置と配列外エラー図">
+                    <rect x="0" y="0" width="560" height="128" rx="6" fill="#0B152B"/>
+                    <text x="20" y="20" fill="#7DD3FC" font-size="11" font-weight="bold">配列 L（添字 0〜n-1）　右辺 L[i + 1] が末尾 L[n-1] を超えてはいけない！</text>
+                    <g font-family="Consolas, monospace" font-weight="bold" text-anchor="middle">
+                        <rect x="20" y="34" width="76" height="44" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1.6"/>
+                        <text x="58" y="53" fill="#7DD3FC" font-size="10">L[0]</text>
+                        <text x="58" y="70" fill="#FFFFFF" font-size="12">101</text>
+
+                        <rect x="108" y="34" width="76" height="44" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1.6"/>
+                        <text x="146" y="53" fill="#7DD3FC" font-size="10">L[1]</text>
+                        <text x="146" y="70" fill="#FFFFFF" font-size="12">102</text>
+
+                        <rect x="196" y="34" width="76" height="44" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1.6"/>
+                        <text x="234" y="53" fill="#7DD3FC" font-size="10">L[2]</text>
+                        <text x="234" y="70" fill="#FFFFFF" font-size="12">103</text>
+
+                        <rect x="284" y="34" width="76" height="44" rx="6" fill="#1E293B" stroke="#34D399" stroke-width="1.6"/>
+                        <text x="322" y="53" fill="#86EFAC" font-size="10">L[3]</text>
+                        <text x="322" y="70" fill="#FFFFFF" font-size="12">104</text>
+
+                        <rect x="372" y="34" width="76" height="44" rx="6" fill="#1E293B" stroke="#FACC15" stroke-width="1.8"/>
+                        <text x="410" y="53" fill="#FEF08A" font-size="10">L[4]</text>
+                        <text x="410" y="70" fill="#FFFFFF" font-size="12">105</text>
+
+                        <rect x="462" y="34" width="80" height="44" rx="6" fill="rgba(239,68,68,0.18)" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="5 3"/>
+                        <text x="502" y="53" fill="#FCA5A5" font-size="10">L[5]</text>
+                        <text x="502" y="70" fill="#FDA4AF" font-size="10">配列外ERR!</text>
+                    </g>
+                    <g fill="#FACC15" font-size="13" font-weight="bold" text-anchor="middle">
+                        <text x="102" y="61">←</text><text x="190" y="61">←</text><text x="278" y="61">←</text><text x="366" y="61">←</text>
+                    </g>
+                    <text x="455" y="61" fill="#EF4444" font-size="13" font-weight="bold" text-anchor="middle">×</text>
+                    <text x="280" y="106" fill="#CBD5E1" font-size="10.8" text-anchor="middle">L[0]←L[1]、L[1]←L[2]、…、最後の有効な代入は <tspan fill="#FEF08A" font-weight="bold">L[ ? ] ← L[n-1]</tspan>（これ以上はL[n]参照でエラー！）</text>
+                </svg>
+            </div>
+        </div>`,
         opts: ['ループ上限は n - 1 まで', 'ループ上限は n - 2 まで', 'ループ上限は n まで回すよ', 'ループ上限は n + 1 まで'],
         ans: 1, exp: 'i+1 が最後の要素 n-1 になるよう、i の上限は n - 2 です。',
         elimReasons: {
@@ -195,7 +242,32 @@ const quizDataRaw = [
     {
         title: 'Q2. 同着最小番号を残す比較記号（2025本試験型）',
         text: '図の配列 <code>[5, 3, 3]</code> で最小値かつ<strong>最小番号(1番)</strong>を選ぶ条件はどれか。',
-        svg: '<svg viewBox="0 0 380 56" width="100%" style="max-width:380px;"><rect x="64" y="10" width="70" height="36" fill="#29180E" stroke="#F59E0B"/><text x="99" y="33" fill="#FFF" text-anchor="middle">0: 5</text><rect x="154" y="10" width="70" height="36" fill="#29180E" stroke="#10B981"/><text x="189" y="33" fill="#86EFAC" text-anchor="middle">1: 3</text><rect x="244" y="10" width="70" height="36" fill="#29180E" stroke="#F59E0B"/><text x="279" y="33" fill="#FFF" text-anchor="middle">2: 3</text></svg>',
+        guideHint: 'i = 2 で「A[2]=3 と A[min_idx]=3」を比べたとき、min_idx を 1 のまま残したい（更新したくない）よ！3 と 3 が偽になる記号はどれかな？',
+        svg: `<div class="mock-vis-wrap">
+            <div class="mock-vis-cap">📋 プログラム2 ＆ 表2：同着値が出たときの更新判定</div>
+            <div class="mock-vis-dual">
+                <div class="mock-dncl">
+                    <div class="mock-dncl-head">プログラム2（最小値添字探索）</div>
+                    <pre class="mock-dncl-body"><span class="mock-ln">01</span>A ← [<span class="num">5</span>, <span class="num">3</span>, <span class="num">3</span>]
+<span class="mock-ln">02</span>min_idx ← <span class="num">0</span>  <span class="cmt"># 暫定最小の番号</span>
+<span class="mock-ln">03</span><span class="kw">for</span> i ← <span class="num">1</span> <span class="kw">to</span> <span class="num">2</span>:
+<span class="mock-ln">04</span>  <span class="kw">もし</span> A[i] <span class="blank" data-reveal="&lt;">［ ？ ］</span> A[min_idx] <span class="kw">ならば</span>:
+<span class="mock-ln">05</span>    min_idx ← i</pre>
+                </div>
+                <div class="mock-tbl-box">
+                    <div class="mock-tbl-head">表2：配列 A と希望する動き</div>
+                    <table class="mock-tbl">
+                        <thead><tr><th>i</th><th>A[i]</th><th>暫定値</th><th>希望する動作</th></tr></thead>
+                        <tbody>
+                            <tr><td>0</td><td>5</td><td>5 (0番)</td><td>初期セット</td></tr>
+                            <tr><td>1</td><td>3</td><td>5 (0番)</td><td class="ok-mark">更新する (→1番)</td></tr>
+                            <tr><td>2</td><td>3</td><td>3 (1番)</td><td class="ng-mark">更新しない (1番維持)</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="mock-vis-note">配列メモ：<code>A[0]=5</code> ／ <strong style="color:#86EFAC;">A[1]=3（残したい）</strong> ／ <code>A[2]=3</code></div>
+                </div>
+            </div>
+        </div>`,
         opts: ['<= で同着でも上書き更新', '< で小さい時だけ更新する', '== で等しい時だけ更新する', '!= で異なる時だけ更新する'],
         ans: 1, exp: '厳密な < を使うことで、同着(3==3)の2番で上書きされず最小番号1番が残ります。',
         elimReasons: {
@@ -207,7 +279,45 @@ const quizDataRaw = [
     {
         title: 'Q3. 二分探索の無限ループ防止',
         text: '昇順配列で <code>A[chuo] &lt; target</code> のとき、正しい左端 <code>hidari</code> の更新はどれか。',
-        svg: '<svg viewBox="0 0 380 54" width="100%" style="max-width:380px;"><text x="190" y="31" fill="#FDE047" font-size="11" font-family="Consolas" text-anchor="middle">[済 | chuo(不一致) | ←ここから右を探す]</text></svg>',
+        guideHint: '中央 chuo 自身はすでに「target より小さい（不一致）」と確認済みだよ！次の範囲に chuo を残したままだとどうなるかな？',
+        svg: `<div class="mock-vis-wrap">
+            <div class="mock-vis-cap">📋 プログラム3 ＆ 図3：昇順配列の二分探索絞り込み</div>
+            <div class="mock-dncl" style="margin-bottom:8px;">
+                <div class="mock-dncl-head">プログラム3（二分探索の一部）</div>
+                <pre class="mock-dncl-body"><span class="mock-ln">01</span>chuo ← (hidari + migi) ÷ <span class="num">2</span>  <span class="cmt"># 小数点以下切捨て</span>
+<span class="mock-ln">02</span><span class="kw">もし</span> A[chuo] == target <span class="kw">ならば</span>: 見つかった！
+<span class="mock-ln">03</span><span class="kw">そうでなくもし</span> A[chuo] &lt; target <span class="kw">ならば</span>:
+<span class="mock-ln">04</span>  <span class="blank" data-reveal="hidari = chuo + 1">［ ？ ］</span>  <span class="cmt"># 右半分だけを探したい</span></pre>
+            </div>
+            <div class="mock-vis-svg-box">
+                <svg viewBox="0 0 560 132" role="img" aria-label="二分探索で中央の右半分へ絞り込む図">
+                    <rect x="0" y="0" width="560" height="132" rx="6" fill="#0B152B"/>
+                    <text x="20" y="20" fill="#7DD3FC" font-size="11" font-weight="bold">昇順配列 A（添字 0〜7）　今 A[chuo] &lt; target が判明！</text>
+                    <g font-family="Consolas, monospace" text-anchor="middle" font-weight="bold">
+                        <rect x="24" y="36" width="58" height="38" rx="5" fill="#1E293B" stroke="#475569" opacity="0.5"/>
+                        <text x="53" y="52" fill="#94A3B8" font-size="9.5">[0]</text><text x="53" y="67" fill="#94A3B8" font-size="11">12</text>
+                        <rect x="88" y="36" width="58" height="38" rx="5" fill="#1E293B" stroke="#475569" opacity="0.5"/>
+                        <text x="117" y="52" fill="#94A3B8" font-size="9.5">[1]</text><text x="117" y="67" fill="#94A3B8" font-size="11">24</text>
+                        <rect x="152" y="36" width="58" height="38" rx="5" fill="#1E293B" stroke="#475569" opacity="0.5"/>
+                        <text x="181" y="52" fill="#94A3B8" font-size="9.5">[2]</text><text x="181" y="67" fill="#94A3B8" font-size="11">38</text>
+                        <rect x="216" y="36" width="60" height="38" rx="5" fill="#7F1D1D" stroke="#F87171" stroke-width="2"/>
+                        <text x="246" y="52" fill="#FCA5A5" font-size="9">chuo(済)</text><text x="246" y="67" fill="#FFFFFF" font-size="11">45</text>
+                        <rect x="282" y="36" width="58" height="38" rx="5" fill="#064E3B" stroke="#34D399" stroke-width="2"/>
+                        <text x="311" y="52" fill="#86EFAC" font-size="9.5">[4]</text><text x="311" y="67" fill="#FFFFFF" font-size="11">59</text>
+                        <rect x="346" y="36" width="58" height="38" rx="5" fill="#064E3B" stroke="#34D399" stroke-width="1.6"/>
+                        <text x="375" y="52" fill="#86EFAC" font-size="9.5">[5]</text><text x="375" y="67" fill="#FFFFFF" font-size="11">68</text>
+                        <rect x="410" y="36" width="58" height="38" rx="5" fill="#064E3B" stroke="#34D399" stroke-width="1.6"/>
+                        <text x="439" y="52" fill="#86EFAC" font-size="9.5">[6]</text><text x="439" y="67" fill="#FFFFFF" font-size="11">72</text>
+                        <rect x="474" y="36" width="62" height="38" rx="5" fill="#064E3B" stroke="#34D399" stroke-width="1.6"/>
+                        <text x="505" y="52" fill="#86EFAC" font-size="9">migi[7]</text><text x="505" y="67" fill="#FFFFFF" font-size="11">89</text>
+                    </g>
+                    <line x1="24" y1="88" x2="276" y2="88" stroke="#64748B" stroke-width="2" stroke-dasharray="4 3"/>
+                    <text x="150" y="106" fill="#FCA5A5" font-size="10.2" text-anchor="middle">× 探索不要（chuo も不一致で確認済）</text>
+                    <line x1="282" y1="88" x2="536" y2="88" stroke="#34D399" stroke-width="3"/>
+                    <text x="409" y="106" fill="#86EFAC" font-size="10.5" font-weight="bold" text-anchor="middle">○ 次の探索範囲（左端をどこに動かす？）</text>
+                </svg>
+            </div>
+        </div>`,
         opts: ['hidari = chuo とする', 'hidari = chuo + 1', 'hidari = chuo - 1', 'migi = chuo + 1 に'],
         ans: 1, exp: 'chuo は不一致と確認済みのため +1 して探索範囲を確実に縮めます。',
         elimReasons: {
@@ -219,7 +329,50 @@ const quizDataRaw = [
     {
         title: 'Q4. 配列外参照（0始まり添字）',
         text: '図のように 0 から数える長さ 5 の配列で、エラーが起きる参照式はどれか。',
-        svg: '<svg viewBox="0 0 380 56" width="100%" style="max-width:380px;"><text x="190" y="32" fill="#FCA5A5" font-size="12" font-family="Consolas" text-anchor="middle">A = [10, 20, 30, 40, 50]（長さ5）</text></svg>',
+        guideHint: '0番から数え始めると、5個目の要素の添字は何番で終わるかな？図4の有効範囲と赤枠を見比べよう！',
+        svg: `<div class="mock-vis-wrap">
+            <div class="mock-vis-cap">📊 図4：長さ5・0始まり配列 A のメモリ配置図</div>
+            <div class="mock-vis-svg-box" style="margin-bottom:8px;">
+                <svg viewBox="0 0 560 120" role="img" aria-label="長さ5の0始まり配列メモリ配置図">
+                    <rect x="0" y="0" width="560" height="120" rx="6" fill="#0B152B"/>
+                    <g font-family="Consolas, monospace" font-weight="bold" text-anchor="middle">
+                        <rect x="16" y="28" width="68" height="48" rx="6" fill="rgba(239,68,68,0.16)" stroke="#EF4444" stroke-dasharray="4 3"/>
+                        <text x="50" y="49" fill="#FCA5A5" font-size="10">A[-1]</text>
+                        <text x="50" y="65" fill="#FDA4AF" font-size="9.5">範囲外</text>
+
+                        <rect x="92" y="28" width="70" height="48" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1.8"/>
+                        <text x="127" y="48" fill="#7DD3FC" font-size="10.5">A[0]</text>
+                        <text x="127" y="67" fill="#FFFFFF" font-size="13">10</text>
+
+                        <rect x="169" y="28" width="70" height="48" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1.8"/>
+                        <text x="204" y="48" fill="#7DD3FC" font-size="10.5">A[1]</text>
+                        <text x="204" y="67" fill="#FFFFFF" font-size="13">20</text>
+
+                        <rect x="246" y="28" width="70" height="48" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1.8"/>
+                        <text x="281" y="48" fill="#7DD3FC" font-size="10.5">A[2]</text>
+                        <text x="281" y="67" fill="#FFFFFF" font-size="13">30</text>
+
+                        <rect x="323" y="28" width="70" height="48" rx="6" fill="#1E293B" stroke="#38BDF8" stroke-width="1.8"/>
+                        <text x="358" y="48" fill="#7DD3FC" font-size="10.5">A[3]</text>
+                        <text x="358" y="67" fill="#FFFFFF" font-size="13">40</text>
+
+                        <rect x="400" y="28" width="70" height="48" rx="6" fill="#1E293B" stroke="#34D399" stroke-width="1.8"/>
+                        <text x="435" y="48" fill="#86EFAC" font-size="10.5">A[4]</text>
+                        <text x="435" y="67" fill="#FFFFFF" font-size="13">50</text>
+
+                        <rect x="478" y="28" width="68" height="48" rx="6" fill="rgba(239,68,68,0.16)" stroke="#EF4444" stroke-dasharray="4 3"/>
+                        <text x="512" y="49" fill="#FCA5A5" font-size="10">A[5]</text>
+                        <text x="512" y="65" fill="#FDA4AF" font-size="9.5">範囲外</text>
+                    </g>
+                    <line x1="92" y1="88" x2="470" y2="88" stroke="#34D399" stroke-width="2.5"/>
+                    <text x="281" y="106" fill="#86EFAC" font-size="11" font-weight="bold" text-anchor="middle">有効な添字範囲：0 〜 4（全部で5個）</text>
+                </svg>
+            </div>
+            <table class="mock-tbl">
+                <thead><tr><th>配列名</th><th>要素数（長さ）</th><th>先頭添字</th><th>末尾添字</th></tr></thead>
+                <tbody><tr><td><code>A</code></td><td>5</td><td>0</td><td>4（長さ - 1）</td></tr></tbody>
+            </table>
+        </div>`,
         opts: ['先頭要素の A[0] を参照', '添字が5の A[5] を参照', '中間要素の A[2] を参照', '末尾要素の A[4] を参照'],
         ans: 1, exp: '長さ5の配列の有効添字は 0〜4 のため、A[5] は配列外参照エラーです。',
         elimReasons: {
@@ -231,7 +384,72 @@ const quizDataRaw = [
     {
         title: 'Q5. 8bit符号なし整数の桁あふれ',
         text: '図の 8bit 符号なし整数 <code>11111111 (255)</code> に <code>+1</code> した時に起きる現象はどれか。',
-        svg: '<svg viewBox="0 0 380 56" width="100%" style="max-width:380px;"><text x="190" y="32" fill="#FEF08A" font-size="12" font-family="Consolas" text-anchor="middle">11111111 + 1 = [1]00000000 (9bit目!)</text></svg>',
+        guideHint: '整数を決められたビット数（8マス）で足し算して、9マス目にはみ出る現象の名前を思い出そう！小数同士の誤差と混同しないように！',
+        svg: `<div class="mock-vis-wrap">
+            <div class="mock-vis-cap">📊 図5：8bitレジスタの2進数筆算と 9bit目のはみ出し</div>
+            <div class="mock-vis-svg-box">
+                <svg viewBox="0 0 560 154" role="img" aria-label="8bit整数11111111に1を足して9bit目へあふれる図">
+                    <rect x="0" y="0" width="560" height="154" rx="6" fill="#0B152B"/>
+                    <g font-family="Consolas, monospace" text-anchor="middle" font-weight="bold">
+                        <text x="58" y="20" fill="#FCA5A5" font-size="9.5">9bit目</text>
+                        <text x="114" y="20" fill="#7DD3FC" font-size="9.5">128</text>
+                        <text x="164" y="20" fill="#7DD3FC" font-size="9.5">64</text>
+                        <text x="214" y="20" fill="#7DD3FC" font-size="9.5">32</text>
+                        <text x="264" y="20" fill="#7DD3FC" font-size="9.5">16</text>
+                        <text x="314" y="20" fill="#7DD3FC" font-size="9.5">8</text>
+                        <text x="364" y="20" fill="#7DD3FC" font-size="9.5">4</text>
+                        <text x="414" y="20" fill="#7DD3FC" font-size="9.5">2</text>
+                        <text x="464" y="20" fill="#7DD3FC" font-size="9.5">1</text>
+
+                        <text x="58" y="45" fill="#94A3B8" font-size="11"> </text>
+                        <rect x="92" y="28" width="44" height="26" rx="4" fill="#1E293B" stroke="#475569"/>
+                        <text x="114" y="46" fill="#FEF08A" font-size="13">1</text>
+                        <rect x="142" y="28" width="44" height="26" rx="4" fill="#1E293B" stroke="#475569"/>
+                        <text x="164" y="46" fill="#FEF08A" font-size="13">1</text>
+                        <rect x="192" y="28" width="44" height="26" rx="4" fill="#1E293B" stroke="#475569"/>
+                        <text x="214" y="46" fill="#FEF08A" font-size="13">1</text>
+                        <rect x="242" y="28" width="44" height="26" rx="4" fill="#1E293B" stroke="#475569"/>
+                        <text x="264" y="46" fill="#FEF08A" font-size="13">1</text>
+                        <rect x="292" y="28" width="44" height="26" rx="4" fill="#1E293B" stroke="#475569"/>
+                        <text x="314" y="46" fill="#FEF08A" font-size="13">1</text>
+                        <rect x="342" y="28" width="44" height="26" rx="4" fill="#1E293B" stroke="#475569"/>
+                        <text x="364" y="46" fill="#FEF08A" font-size="13">1</text>
+                        <rect x="392" y="28" width="44" height="26" rx="4" fill="#1E293B" stroke="#475569"/>
+                        <text x="414" y="46" fill="#FEF08A" font-size="13">1</text>
+                        <rect x="442" y="28" width="44" height="26" rx="4" fill="#1E293B" stroke="#475569"/>
+                        <text x="464" y="46" fill="#FEF08A" font-size="13">1</text>
+                        <text x="520" y="46" fill="#CBD5E1" font-size="11">(255)</text>
+
+                        <text x="24" y="77" fill="#38BDF8" font-size="15">+</text>
+                        <text x="114" y="77" fill="#94A3B8" font-size="13">0</text>
+                        <text x="164" y="77" fill="#94A3B8" font-size="13">0</text>
+                        <text x="214" y="77" fill="#94A3B8" font-size="13">0</text>
+                        <text x="264" y="77" fill="#94A3B8" font-size="13">0</text>
+                        <text x="314" y="77" fill="#94A3B8" font-size="13">0</text>
+                        <text x="364" y="77" fill="#94A3B8" font-size="13">0</text>
+                        <text x="414" y="77" fill="#94A3B8" font-size="13">0</text>
+                        <text x="464" y="77" fill="#86EFAC" font-size="13">1</text>
+                        <text x="520" y="77" fill="#CBD5E1" font-size="11">(+1)</text>
+
+                        <line x1="18" y1="88" x2="546" y2="88" stroke="#94A3B8" stroke-width="2"/>
+
+                        <rect x="34" y="96" width="48" height="28" rx="4" fill="rgba(239,68,68,0.28)" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 2"/>
+                        <text x="58" y="115" fill="#FCA5A5" font-size="14">1</text>
+                        <rect x="92" y="96" width="394" height="28" rx="4" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="1.5"/>
+                        <text x="114" y="115" fill="#E0F2FE" font-size="13.5">0</text>
+                        <text x="164" y="115" fill="#E0F2FE" font-size="13.5">0</text>
+                        <text x="214" y="115" fill="#E0F2FE" font-size="13.5">0</text>
+                        <text x="264" y="115" fill="#E0F2FE" font-size="13.5">0</text>
+                        <text x="314" y="115" fill="#E0F2FE" font-size="13.5">0</text>
+                        <text x="364" y="115" fill="#E0F2FE" font-size="13.5">0</text>
+                        <text x="414" y="115" fill="#E0F2FE" font-size="13.5">0</text>
+                        <text x="464" y="115" fill="#E0F2FE" font-size="13.5">0</text>
+                        <text x="520" y="115" fill="#FCA5A5" font-size="11">(格納=0!)</text>
+                    </g>
+                    <text x="280" y="143" fill="#FEF08A" font-size="11" font-weight="bold" text-anchor="middle">⚠ 8bitの箱に入りきらず、最上位の「1」が外側へはみ出した！（最大値 255 を超過）</text>
+                </svg>
+            </div>
+        </div>`,
         opts: ['桁落ち誤差が発生するよ', 'オーバーフローが発生する', '丸め誤差だけが発生するよ', '情報落ちだけが発生するよ'],
         ans: 1, exp: '表現できるビット幅の上限を超えて桁がはみ出す現象をオーバーフロー（桁あふれ）といいます。',
         elimReasons: {
@@ -243,7 +461,32 @@ const quizDataRaw = [
     {
         title: 'Q6. 境界値テストの設計',
         text: '「60点以上なら合格」と判定するプログラムのテスト値（境界値分析）として最適な組はどれか。',
-        svg: '<svg viewBox="0 0 380 56" width="100%" style="max-width:380px;"><line x1="40" y1="30" x2="340" y2="30" stroke="#78716C" stroke-width="2"/><line x1="190" y1="12" x2="190" y2="48" stroke="#F59E0B" stroke-width="2.5"/><text x="190" y="53" fill="#FEF08A" font-size="10" text-anchor="middle">境界 60点</text></svg>',
+        guideHint: 'もしプログラムの「>=」をうっかり「>」と書き間違えたら、何点を入れたときだけ判定がズレるかな？その前後3点を狙おう！',
+        svg: `<div class="mock-vis-wrap">
+            <div class="mock-vis-cap">📊 図6：合格判定ライン（60点以上）の数直線とテスト視点</div>
+            <div class="mock-vis-svg-box" style="margin-bottom:8px;">
+                <svg viewBox="0 0 560 132" role="img" aria-label="60点以上の合格境界数直線と境界値テスト範囲">
+                    <rect x="0" y="0" width="560" height="132" rx="6" fill="#0B152B"/>
+                    <rect x="30" y="40" width="290" height="28" rx="4" fill="rgba(239,68,68,0.18)" stroke="#EF4444" stroke-dasharray="4 3"/>
+                    <text x="175" y="59" fill="#FCA5A5" font-size="11.5" font-weight="bold" text-anchor="middle">不合格ゾーン（0 〜 59点）</text>
+                    <rect x="320" y="40" width="210" height="28" rx="4" fill="rgba(16,185,129,0.22)" stroke="#34D399" stroke-width="1.8"/>
+                    <text x="425" y="59" fill="#A7F3D0" font-size="11.5" font-weight="bold" text-anchor="middle">合格ゾーン（60 〜 100点）</text>
+                    <line x1="30" y1="86" x2="530" y2="86" stroke="#94A3B8" stroke-width="2.5"/>
+                    <line x1="320" y1="24" x2="320" y2="100" stroke="#FACC15" stroke-width="3" stroke-dasharray="5 3"/>
+                    <circle cx="320" cy="86" r="7" fill="#FACC15" stroke="#0B152B" stroke-width="2"/>
+                    <rect x="276" y="10" width="88" height="22" rx="11" fill="#78350F" stroke="#FACC15" stroke-width="1.5"/>
+                    <text x="320" y="25" fill="#FEF08A" font-size="10.5" font-weight="bold" text-anchor="middle">境界：60点</text>
+                    <text x="30" y="108" fill="#94A3B8" font-size="10.5" text-anchor="middle">0</text>
+                    <text x="180" y="108" fill="#94A3B8" font-size="10.5" text-anchor="middle">30</text>
+                    <text x="320" y="114" fill="#FEF08A" font-size="11.5" font-weight="bold" text-anchor="middle">直前・境界・直後を集中検証！</text>
+                    <text x="530" y="108" fill="#94A3B8" font-size="10.5" text-anchor="middle">100</text>
+                </svg>
+            </div>
+            <table class="mock-tbl">
+                <thead><tr><th>テスト設計のねらい</th><th>検出できるバグの例</th></tr></thead>
+                <tbody><tr><td><strong>境界値分析</strong></td><td><code>&gt;=</code> と <code>&gt;</code> の取り違えなど「1ズレバグ」を最小回数で発見！</td></tr></tbody>
+            </table>
+        </div>`,
         opts: ['0点と50点と100点を調べる', '59点・60点・61点を調べる', '10点と50点と90点を調べる', '20点と50点と80点を調べる'],
         ans: 1, exp: '1ズレバグ（>と>=の間違いなど）を最も効率よく見つけられるのは境界前後の 59・60・61 です。',
         elimReasons: {
